@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The World Machine // Agenda de Contactos (OneShot Edition - ES03)</title>
+  
+  <!-- Google Fonts: Outfit & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Bootstrap 5 CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  
+  <!-- Bootstrap Icons -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  
+  <!-- Animate.css -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+
+  <!-- Custom OneShot Theme CSS -->
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- Top Navigation Bar -->
+  <nav class="navbar navbar-oneshot">
+    <div class="container-fluid px-lg-4 d-flex align-items-center justify-content-between">
+      <div class="d-flex align-items-center gap-3">
+        <a class="brand-badge" href="#">
+          <i class="bi bi-sun-fill fs-4 sun-icon"></i>
+          <span>THE WORLD MACHINE</span>
+        </a>
+        <span class="mono-tag d-none d-md-inline-block">API RESTful // ES03</span>
+      </div>
+
+      <div class="d-flex align-items-center gap-2">
+        <button class="btn btn-sm btn-oneshot-outline d-none d-sm-inline-flex align-items-center gap-1" id="open-config-btn" title="Configurar Host de API">
+          <i class="bi bi-hdd-network text-info"></i>
+          <span class="mono-tag" id="current-host-display" style="font-size: 0.65rem;">http://127.0.0.1:8000</span>
+        </button>
+
+        <div id="user-display" class="d-flex align-items-center">
+          <!-- Dinámico: estado de usuario o no autenticado -->
+        </div>
+
+        <button class="btn btn-sm btn-oneshot-sun" id="auth-action-btn">
+          Acceder con JWT
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Contenedor Principal -->
+  <main class="container py-4">
+
+    <!-- Alerta de Modo Offline / Caché -->
+    <div id="offline-alert" class="alert alert-warning alert-dismissible fade show d-none glass-panel text-white border-warning mb-4" role="alert">
+      <div class="d-flex align-items-center gap-2">
+        <i class="bi bi-cloud-slash-fill fs-4 text-warning"></i>
+        <div>
+          <strong>Modo Fuera de Línea Activado:</strong> No fue posible contactar a la API REST. Se están mostrando los datos persistidos en el almacenamiento local (Caché Offline).
+        </div>
+      </div>
+      <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert"></button>
+    </div>
+
+    <!-- 3D Sun Hero Section (Three.js) -->
+    <div class="sun-hero-container">
+      <div id="three-canvas-container"></div>
+      
+      <div class="sun-overlay-info">
+        <div class="d-flex align-items-center gap-2 mb-1">
+          <span class="badge bg-warning text-dark fw-bold">3D Three.js</span>
+          <span class="text-white-50 small">Modelo interactivo</span>
+        </div>
+        <h4 class="text-white fw-bold mb-0" style="text-shadow: 0 0 10px rgba(251,191,36,0.6);">El Sol de Niko</h4>
+        <p class="text-muted small mb-0 d-none d-sm-block">Arrastra para rotar en 3D. Haz clic para emitir un destello de luz sobre la red.</p>
+      </div>
+
+      <div class="sun-overlay-controls">
+        <button class="btn btn-sm btn-oneshot-outline" onclick="window.SunScene && sunSceneInstance && sunSceneInstance.pulseLight(0xfef08a)" title="Emitir Destello">
+          <i class="bi bi-lightning-charge-fill text-warning"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Panel de Métricas / Estadísticas -->
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-md-3">
+        <div class="stat-box">
+          <div>
+            <div class="stat-label">Total en Memoria</div>
+            <div class="stat-value text-white" id="stat-total">0</div>
+          </div>
+          <i class="bi bi-people-fill fs-2 text-warning opacity-75"></i>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="stat-box">
+          <div>
+            <div class="stat-label">Gmail</div>
+            <div class="stat-value text-info" id="stat-gmail">0</div>
+          </div>
+          <i class="bi bi-google fs-2 text-info opacity-75"></i>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="stat-box">
+          <div>
+            <div class="stat-label">Outlook / Hotmail</div>
+            <div class="stat-value text-primary" id="stat-outlook">0</div>
+          </div>
+          <i class="bi bi-microsoft fs-2 text-primary opacity-75"></i>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="stat-box">
+          <div>
+            <div class="stat-label">INACAP</div>
+            <div class="stat-value text-danger" id="stat-inacap">0</div>
+          </div>
+          <i class="bi bi-mortarboard-fill fs-2 text-danger opacity-75"></i>
+        </div>
+      </div>
+    </div>
+
+    <!-- Barra de Búsqueda y Acciones CRUD -->
+    <div class="glass-panel p-3 mb-4 d-flex flex-column flex-md-row gap-3 align-items-center justify-content-between">
+      <div class="position-relative flex-grow-1 w-100">
+        <i class="bi bi-search position-absolute top-50 start-0 translate-middle-y ms-3 text-muted"></i>
+        <input type="text" id="search-input" class="form-control oneshot-input ps-5" placeholder="Buscar contactos por nombre, correo, teléfono o dirección...">
+      </div>
+      <div class="d-flex gap-2 w-100 w-md-auto justify-content-end">
+        <button class="btn btn-oneshot-cyan d-flex align-items-center gap-2" id="btn-new-contact">
+          <i class="bi bi-plus-lg fw-bold"></i>
+          <span>Nuevo Contacto</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Contenedor Dinámico de Contactos (Tarjetas / Skeletons) -->
+    <div class="row g-4" id="contacts-container">
+      <!-- Se puebla dinámicamente desde app.js -->
+    </div>
+
+  </main>
+
+  <!-- ========================================================================= -->
+  <!-- MODAL: Iniciar Sesión con SimpleJWT                                       -->
+  <!-- ========================================================================= -->
+  <div class="modal fade" id="loginModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content oneshot-modal">
+        <div class="modal-header">
+          <h5 class="modal-title d-flex align-items-center gap-2">
+            <i class="bi bi-shield-lock-fill text-warning"></i>
+            <span>Acceso al Núcleo de la Red (JWT)</span>
+          </h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <form id="login-form">
+          <div class="modal-body p-4">
+            
+            <div class="dialogue-box mb-4">
+              "Para leer o alterar la memoria del mundo necesitas identificarte ante The World Machine."
+            </div>
+
+            <div id="login-form-error" class="alert alert-danger d-none" role="alert"></div>
+
+            <div class="mb-3">
+              <label for="login-username" class="form-label text-muted small">Nombre de Usuario</label>
+              <input type="text" class="form-control oneshot-input" id="login-username" required placeholder="Ej. niko">
+            </div>
+
+            <div class="mb-3">
+              <label for="login-password" class="form-label text-muted small">Contraseña</label>
+              <input type="password" class="form-control oneshot-input" id="login-password" required placeholder="••••••••">
+            </div>
+
+            <div class="p-3 rounded border border-secondary border-opacity-25 bg-black bg-opacity-25 d-flex align-items-center justify-content-between">
+              <div>
+                <span class="small text-muted d-block">¿Quieres probar rápido?</span>
+                <span class="mono-tag" style="font-size: 0.7rem;">niko / TheWorldMachine123!</span>
+              </div>
+              <button type="button" class="btn btn-sm btn-oneshot-outline" id="quick-demo-btn">
+                Autocompletar
+              </button>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+            <button type="submit" class="btn btn-oneshot-sun" id="login-submit-btn">
+              <i class="bi bi-box-arrow-in-right me-2"></i>Obtener Token Bearer
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- MODAL: Crear / Editar Contacto                                            -->
+  <!-- ========================================================================= -->
+  <div class="modal fade" id="contactModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content oneshot-modal">
+        <div class="modal-header">
+          <h5 class="modal-title" id="contactModalLabel">
+            <i class="bi bi-person-fill text-warning me-2"></i>Contacto
+          </h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <form id="contact-form">
+          <input type="hidden" id="contact-id">
+          <div class="modal-body p-4">
+            <div id="contact-form-error" class="alert alert-danger d-none" role="alert"></div>
+
+            <div class="mb-3">
+              <label for="contact-nombre" class="form-label text-muted small">Nombre Completo *</label>
+              <input type="text" class="form-control oneshot-input" id="contact-nombre" required minlength="3" placeholder="Ej. Cedric el Piloto">
+              <div class="form-text text-muted" style="font-size: 0.75rem;">Mínimo 3 caracteres requeridos por la API.</div>
+            </div>
+
+            <div class="mb-3">
+              <label for="contact-correo" class="form-label text-muted small">Correo Electrónico *</label>
+              <input type="email" class="form-control oneshot-input" id="contact-correo" required placeholder="cedric.flight@inacap.cl">
+              <div class="form-text text-muted" style="font-size: 0.75rem;">Debe ser un correo válido y único en el sistema.</div>
+            </div>
+
+            <div class="mb-3">
+              <label for="contact-telefono" class="form-label text-muted small">Teléfono de Contacto *</label>
+              <input type="text" class="form-control oneshot-input" id="contact-telefono" required placeholder="+56 9 9999 0000">
+              <div class="form-text text-muted" style="font-size: 0.75rem;">Mínimo 8 dígitos numéricos válidos.</div>
+            </div>
+
+            <div class="mb-3">
+              <label for="contact-direccion" class="form-label text-muted small">Dirección / Ubicación *</label>
+              <input type="text" class="form-control oneshot-input" id="contact-direccion" required placeholder="Hangar de la Máquina Voladora, El Refugio">
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+            <button type="submit" class="btn btn-oneshot-cyan" id="save-contact-btn">
+              <i class="bi bi-save me-2"></i>Guardar en la Red
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- MODAL: Confirmar Eliminación                                              -->
+  <!-- ========================================================================= -->
+  <div class="modal fade" id="deleteConfirmModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content oneshot-modal" style="border-color: rgba(244, 63, 94, 0.4); box-shadow: 0 0 35px -5px rgba(244, 63, 94, 0.3);">
+        <div class="modal-header">
+          <h5 class="modal-title text-danger d-flex align-items-center gap-2">
+            <i class="bi bi-exclamation-triangle-fill"></i>
+            <span>Confirmar Borrado de Memoria</span>
+          </h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body p-4 text-center">
+          <i class="bi bi-trash3 fs-1 text-danger mb-3 d-inline-block"></i>
+          <p class="text-white mb-2">¿Estás seguro de que deseas eliminar a:</p>
+          <h5 class="text-warning fw-bold mb-3" id="delete-target-name">Contacto</h5>
+          <p class="text-muted small mb-0">Esta acción ejecutará una petición HTTP <span class="mono-tag" style="color: #f43f5e;">DELETE</span> protegida con Bearer Token y borrará el registro de forma permanente.</p>
+        </div>
+        <div class="modal-footer justify-content-center">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button type="button" class="btn btn-danger" id="confirm-delete-btn">
+            <i class="bi bi-trash3 me-1"></i>Eliminar Definitivamente
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- MODAL: Configuración de Host / Servidor                                    -->
+  <!-- ========================================================================= -->
+  <div class="modal fade" id="configModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content oneshot-modal">
+        <div class="modal-header">
+          <h5 class="modal-title">
+            <i class="bi bi-hdd-network-fill text-info me-2"></i>Configuración de Host de la API
+          </h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <form id="config-form">
+          <div class="modal-body p-4">
+            <p class="text-muted small">Define el endpoint base de la API Django REST Framework. Permite alternar fácilmente entre entorno local y el despliegue en Vercel:</p>
+            <div class="mb-3">
+              <label for="config-api-url" class="form-label text-muted small">URL Base de la API</label>
+              <input type="url" class="form-control oneshot-input mono-tag" id="config-api-url" required placeholder="http://127.0.0.1:8000">
+            </div>
+            <div class="d-flex gap-2">
+              <button type="button" class="btn btn-sm btn-oneshot-outline" onclick="document.getElementById('config-api-url').value = 'http://127.0.0.1:8000'">
+                Localhost (8000)
+              </button>
+              <button type="button" class="btn btn-sm btn-oneshot-outline" onclick="document.getElementById('config-api-url').value = 'https://ti3041-es03-agenda.vercel.app'">
+                Vercel (Prod)
+              </button>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+            <button type="submit" class="btn btn-oneshot-cyan">Guardar Host</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- MODAL: Inspector de Token JWT                                              -->
+  <!-- ========================================================================= -->
+  <div class="modal fade" id="tokenInfoModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+      <div class="modal-content oneshot-modal">
+        <div class="modal-header">
+          <h5 class="modal-title">
+            <i class="bi bi-key-fill text-warning me-2"></i>Inspector de Tokens JWT (SimpleJWT)
+          </h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body p-4">
+          <div class="mb-3">
+            <label class="form-label text-muted small">Access Token Actual (Header: Authorization: Bearer &lt;token&gt;)</label>
+            <textarea class="form-control oneshot-input mono-tag" id="token-display" rows="3" readonly></textarea>
+          </div>
+          <div class="mb-3">
+            <label class="form-label text-muted small">Refresh Token (/api/token/refresh/)</label>
+            <textarea class="form-control oneshot-input mono-tag" id="token-refresh-display" rows="2" readonly></textarea>
+          </div>
+          <div class="mb-3">
+            <label class="form-label text-muted small">Carga Útil Decodificada (Payload JSON)</label>
+            <pre class="p-3 rounded bg-black text-info border border-secondary border-opacity-25 mono-tag mb-0" id="token-payload-display" style="max-height: 140px; overflow-y: auto;"></pre>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-oneshot-sun" onclick="window.apiClient.tryRefreshToken().then(ok => { if(ok) { alert('Token refrescado con éxito!'); location.reload(); } else { alert('Error refrescando token.'); } })">
+            <i class="bi bi-arrow-clockwise me-1"></i>Forzar Refresco Ahora
+          </button>
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="toast-container-oneshot"></div>
+
+  <!-- Three.js Library -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <!-- Bootstrap 5 Bundle JS -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+  <!-- Custom Scripts -->
+  <script src="js/three-scene.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
