@@ -12,8 +12,10 @@ class OneShotApiClient {
     this.storageKeyBaseUrl = 'oneshot_api_base_url';
     this.storageKeyCache = 'oneshot_cached_contacts';
 
-    // URL base configurable (por defecto localhost:8000)
-    this.baseUrl = localStorage.getItem(this.storageKeyBaseUrl) || 'http://127.0.0.1:8000';
+    // URL base configurable (coincide dinámicamente con localhost o 127.0.0.1 según la URL del navegador)
+    const hostName = (typeof window !== 'undefined' && window.location.hostname) ? window.location.hostname : '127.0.0.1';
+    const defaultPort8000 = (hostName === 'localhost' || hostName === '127.0.0.1') ? `http://${hostName}:8000` : 'http://127.0.0.1:8000';
+    this.baseUrl = localStorage.getItem(this.storageKeyBaseUrl) || defaultPort8000;
     this.isRefreshing = false;
     this.refreshSubscribers = [];
   }
@@ -146,13 +148,18 @@ class OneShotApiClient {
    * Obtiene tokens JWT (POST /api/token/)
    */
   async login(username, password) {
-    const response = await fetch(`${this.baseUrl}/api/token/`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username, password })
-    });
+    let response;
+    try {
+      response = await fetch(`${this.baseUrl}/api/token/`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password })
+      });
+    } catch (networkError) {
+      throw new Error(`No se pudo conectar a ${this.baseUrl}. Asegúrate de que el servidor Django esté corriendo.`);
+    }
 
-    const data = await response.json();
+    const data = await response.json().catch(() => ({}));
     if (!response.ok) {
       const errorMsg = data.detail || 'Credenciales inválidas o no autorizadas.';
       throw new Error(errorMsg);
