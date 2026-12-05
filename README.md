@@ -1,112 +1,73 @@
-# Cliente Web SPA - The World Machine (OneShot Edition) // ES03
+# Cliente Web SPA — The World Machine (OneShot Edition // ES04)
 
 [![Three.js](https://img.shields.io/badge/Three.js-r128-black?style=for-the-badge&logo=three.js&logoColor=white)](https://threejs.org/)
+[![Chart.js](https://img.shields.io/badge/Chart.js-4.4.7-FF6384?style=for-the-badge&logo=chartdotjs&logoColor=white)](https://www.chartjs.org/)
+[![Supabase Realtime](https://img.shields.io/badge/Realtime-Supabase-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white)](https://supabase.com/)
 [![Bootstrap 5](https://img.shields.io/badge/Bootstrap-5.3-7952B3?style=for-the-badge&logo=bootstrap&logoColor=white)](https://getbootstrap.com/)
-[![JWT](https://img.shields.io/badge/Auth-SimpleJWT-black?style=for-the-badge&logo=jsonwebtokens)](https://jwt.io/)
 
-Cliente web responsivo Single Page Application (SPA) desarrollado con **HTML5**, **Modern JavaScript (ES6+)**, **Bootstrap 5** y gráficos 3D interactivos mediante **Three.js**, diseñado para consumir los servicios de la **API RESTful de Django (ES03)** con autenticación segura mediante **JSON Web Tokens (JWT)**.
-
-El cliente está ambientado con la temática visual y narrativa del aclamado juego indie **OneShot** (*The World Machine*), combinando tonos crepusculares, fósforo bioluminiscente y el cálido resplandor del icónico **Sol de Niko**.
+Cliente web Single Page Application (SPA) responsive para la **Agenda de Contactos Inteligente (Evaluación Sumativa 4 — TI3041)**, conectado de punta a punta con la API REST de Django en Vercel (`https://ti3041-es03-agenda.vercel.app`) y desplegado públicamente en `https://ti3041-es03-cliente.vercel.app/`.
 
 ---
 
-## 🎯 ¿Qué problema resuelve?
+## 🌐 Enlaces Públicos y Credenciales de Prueba
 
-1. **Gestión Desacoplada de Contactos**: Proporciona una interfaz rica, intuitiva y moderna para interactuar con la agenda corporativa sin depender de las recargas completas de página de las vistas HTML tradicionales de Django.
-2. **Consumo Seguro con JWT**: Implementa el estándar de la industria para autenticación stateless: obtiene tokens `access` y `refresh` desde `/api/token/`, inyectando el encabezado HTTP `Authorization: Bearer <token>` en todas las operaciones protegidas.
-3. **Resiliencia y Persistencia Offline**: Permite visualizar y consultar la información previa de contactos incluso si la red se interrumpe temporalmente, gracias al sistema de caché local sincronizado con `localStorage`.
-4. **Experiencia de Usuario Avanzada (UI/UX)**:
-   - Visualización interactiva 3D con Three.js del **Sol de Niko** (con física de levitación, respuesta al ratón y destellos luminosos reactivos al CRUD).
-   - Indicadores de carga tipo **Skeletons** con efecto shimmer y spinners para transiciones fluidas.
-   - Sistema de notificaciones flotantes contextuales (**Toasts**).
-   - Búsqueda en tiempo real con debouncing contra el backend.
+- **Cliente Web SPA (Vercel):** `https://ti3041-es03-cliente.vercel.app/`
+- **API Backend Django (Vercel):** `https://ti3041-es03-agenda.vercel.app/api/`
+- **Repositorio Backend:** `https://github.com/ItsChrisPJ/ti3041-es03-agenda`
+- **Credenciales de Evaluación:** Usuario `niko` | Contraseña `TheWorldMachine123!` (disponible también con botón **"Autocompletar"** en el modal de login).
 
 ---
 
-## 🧩 ¿Cómo usa la API REST?
+## ✨ Características Avanzadas Integradas (ES04)
 
-El cliente utiliza el módulo centralizado [`js/api.js`](file:///home/itschris/Proyectos/Trabajos/Programación%20Back%20End/ES03_Cliente/js/api.js) para comunicarse con el backend de Django:
+1. **Centro de Inteligencia Artificial (GroqCloud vía Backend Django):**
+   - **Clasificación Individual por Contacto:** Botón **"Analizar IA"** en cada tarjeta (`POST /api/contactos/{id}/analizar-ia/`), mostrando categoría, prioridad, resumen, etiquetas y acción recomendada.
+   - **Consulta Semántica (`The World Machine Oracle`):** Preguntas en lenguaje natural sobre contactos reales (`POST /api/ia/consultar/`), resaltando automáticamente los contactos recomendados tanto en tarjetas como en la escena 3D.
+   - **Extractor desde Texto Libre:** Convierte firmas de correo o mensajes en un borrador validado (`POST /api/ia/extraer-contacto/`) listo para guardar vía CRUD.
+   - **Historial IA & Manejo de Errores:** Spinners de carga, alertas claras ante errores `400`, `429` (límite de tasa) o `502/503/504`, sin almacenar jamás `GROQ_API_KEY` en el cliente.
 
-| Acción en la UI | Endpoint de la API | Método HTTP | Encabezados / Parámetros |
-| :--- | :--- | :---: | :--- |
-| **Inicio de Sesión** | `/api/token/` | `POST` | `Content-Type: application/json`<br>Cuerpo: `username`, `password` |
-| **Renovación de Sesión** | `/api/token/refresh/` | `POST` | Cuerpo: `refresh`<br>*(Se ejecuta automáticamente ante respuestas 401)* |
-| **Listado y Búsqueda** | `/api/contactos/` | `GET` | `Authorization: Bearer <access_token>`<br>Query: `?search=<texto>` |
-| **Creación** | `/api/contactos/` | `POST` | `Authorization: Bearer <access_token>`<br>JSON: `nombre`, `correo`, `telefono`, `direccion` |
-| **Actualización** | `/api/contactos/{id}/` | `PUT` | `Authorization: Bearer <access_token>`<br>JSON con campos actualizados |
-| **Eliminación** | `/api/contactos/{id}/` | `DELETE` | `Authorization: Bearer <access_token>` |
-| **Estadísticas de Agenda** | `/api/contactos/stats/` | `GET` | `Authorization: Bearer <access_token>` |
-| **Estado Público** | `/api/status/` | `GET` | Sin autenticación |
+2. **Datos en Tiempo Real y Presencia (`js/realtime.js` — Supabase Realtime):**
+   - Se conecta únicamente tras autenticación JWT obteniendo la configuración segura desde `/api/realtime/config/`.
+   - Muestra indicador vivo en el navbar (`Offline`, `Conectando`, `En Vivo`, `Reconectando`, `Polling Activo`) y contador de operadores conectados vía **Supabase Presence**.
+   - Sincroniza automáticamente tarjetas, gráficos y ondas luminosas en 3D sin recargar la página cuando ocurre un evento en otra pestaña o sesión.
+   - Incluye reconexión con *backoff* exponencial, botón de reconexión manual y fallback por polling autenticado.
+
+3. **Constelación 3D y Gráficos Dinámicos (`js/three-scene.js` + `js/charts.js`):**
+   - **Three.js 3D**: "El Sol de Niko" rodeado por nodos orbitales que representan **contactos reales de la API** (color por `categoria_ia`, tamaño/halo por `prioridad_ia`), con *raycasting* (tooltip al pasar el mouse y selección por clic), zoom con rueda del mouse, filtros por categoría y ondas expansivas en tiempo real.
+   - **Chart.js 4.4.7**: Gráfico doughnut interactivo de Categorías IA (clic filtra el listado) y gráfico de barras de Proveedores y Prioridades con estados de carga y vacío.
 
 ---
 
-## 🚀 Instrucciones para Ejecutar el Cliente
+## 🚀 Ejecución Local
 
-### Prerrequisito
-Asegúrate de tener el backend de Django en ejecución:
 ```bash
-cd ../ES03_Agenda
-source venv/bin/activate
-python manage.py runserver 127.0.0.1:8000
-```
-
-### Opción 1: Servir con Python (Recomendado)
-Abre una terminal en la carpeta `ES03_Cliente`:
-```bash
-cd ES03_Cliente
-python3 -m http.server 3000
-```
-Luego abre tu navegador en: **`http://localhost:3000`**
-
-### Opción 2: Servir con Node.js / npx
-```bash
+git clone https://github.com/ItsChrisPJ/ti3041-es03-cliente.git
+cd ti3041-es03-cliente
 npx serve -l 3000
+# O con Python: python -m http.server 3000
 ```
-
-### Opción 3: Abrir directamente el archivo HTML
-Puedes abrir directamente el archivo `index.html` en Google Chrome o Firefox haciendo doble clic en él o ejecutando:
-```bash
-xdg-open index.html  # En Linux
-# open index.html    # En macOS
-# start index.html   # En Windows
-```
+Luego abre `http://localhost:3000`. En entornos locales (`localhost` / `127.0.0.1`) el cliente apunta por defecto a `http://127.0.0.1:8000` (configurable desde el botón **API Host** en el navbar para alternar hacia Vercel).
 
 ---
 
-## 🔑 Credenciales de Prueba Rápida
+## 📁 Estructura del Cliente
 
-Dentro del modal de inicio de sesión puedes hacer clic en el botón **"Autocompletar"** o usar manualmente:
-- **Usuario:** `niko`
-- **Contraseña:** `TheWorldMachine123!`
-
----
-
-## 🌟 Características de la Integración 3D (Three.js)
-
-En la sección superior se renderiza un modelo 3D procedural del **Sol / Foco de OneShot**:
-- **Geometría**: Bulbo de cristal esférico semitransparente con filamento de tungsteno incandescente y base metálica de latón.
-- **Partículas Ambientales**: Nube de chispas y luciérnagas flotantes que orbitan suavemente en el espacio 3D.
-- **Interacción**:
-  - **Rotación**: Arrastra con el cursor para inspeccionar el modelo en 360 grados.
-  - **Parallax**: Se orienta suavemente siguiendo la posición del puntero del ratón.
-  - **Destellos Reactivos**:
-    - Al autenticarse: Destello Cyan.
-    - Al crear un contacto: Destello Verde Esmeralda.
-    - Al actualizar o inspeccionar: Destello Amarillo Cálido.
-    - Al eliminar: Destello Rojo de Alerta.
-
----
-
-## 📁 Estructura del Repositorio del Cliente
-
-```
-ES03_Cliente/
-├── index.html         # Interfaz de usuario SPA con modales y vistas
+```text
+ti3041-es03-cliente/
+├── index.html          # SPA responsive con Constelación 3D, Chart.js, Centro IA y Telemetría
+├── vercel.json         # Configuración de despliegue estático en Vercel
 ├── css/
-│   └── style.css      # Estilos personalizados, paleta OneShot, skeletons y glows
-├── js/
-│   ├── api.js         # Capa de consumo API, SimpleJWT y caché offline
-│   ├── three-scene.js # Renderizador de escena 3D con Three.js
-│   └── app.js         # Controlador de eventos, validaciones y renderizado DOM
-└── README.md          # Documentación detallada del cliente
+│   └── style.css       # Tema OneShot + estilos de badges IA, pill Realtime y tooltips 3D
+└── js/
+    ├── api.js          # Cliente REST JWT (auto-refresh, caché offline y manejo HTTP 429/50x)
+    ├── realtime.js     # Suscripción Supabase Realtime + Presence + backoff + polling fallback
+    ├── three-scene.js  # Constelación 3D de contactos reales con raycasting y ondas en vivo
+    ├── charts.js       # Gráficos dinámicos Chart.js 4.4.7 vinculados a /api/contactos/stats/
+    └── app.js          # Controlador principal end-to-end
 ```
+
+---
+
+## 🤖 Declaración de Uso de IA Generativa
+
+Se declara que se utilizó asistencia de IA generativa durante el desarrollo para acelerar la estructuración de componentes UI, módulos JavaScript y documentación. El estudiante Christopher Toloza (`ItsChrisPJ`) revisó, integró, desplegó y validó funcionalmente toda la aplicación end-to-end.
