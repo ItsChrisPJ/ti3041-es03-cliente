@@ -447,3 +447,180 @@ body {
 ::-webkit-scrollbar-thumb:hover {
   background: var(--sun-amber);
 }
+
+/* ==========================================================================
+   ES04 Extensions: Realtime Pill, 3D Constelacion Tooltip, Chart.js & IA Hub
+   ========================================================================== */
+
+.sun-hero-container {
+  height: 330px;
+}
+
+.three-loader {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(9, 8, 18, 0.75);
+  z-index: 5;
+}
+
+.three-tooltip {
+  position: absolute;
+  z-index: 12;
+  pointer-events: none;
+  background: rgba(11, 9, 20, 0.94);
+  border: 1px solid var(--border-gold);
+  border-radius: 10px;
+  padding: 0.45rem 0.75rem;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.7);
+  min-width: 170px;
+}
+
+.three-filter-btn.active {
+  background: rgba(34, 211, 238, 0.22);
+  border-color: var(--phosphor-cyan);
+  color: #fff;
+}
+
+.realtime-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: rgba(15, 13, 30, 0.85);
+}
+
+.realtime-pill .status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #64748b;
+}
+
+.realtime-pill.connected {
+  border-color: rgba(16, 185, 129, 0.45);
+  color: #34d399;
+}
+
+.realtime-pill.connected .status-dot {
+  background: #10b981;
+  box-shadow: 0 0 8px #10b981;
+}
+
+.realtime-pill.connecting,
+.realtime-pill.reconnecting,
+.realtime-pill.polling {
+  border-color: rgba(251, 191, 36, 0.45);
+  color: #fbbf24;
+}
+
+.realtime-pill.connecting .status-dot,
+.realtime-pill.reconnecting .status-dot,
+.realtime-pill.polling .status-dot {
+  background: #fbbf24;
+}
+
+.realtime-pill.error {
+  border-color: rgba(244, 63, 94, 0.45);
+  color: #fb7185;
+}
+
+.realtime-pill.error .status-dot {
+  background: #f43f5e;
+}
+
+.chart-wrapper {
+  position: relative;
+  height: 220px;
+  width: 100%;
+}
+
+.chart-state {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.88rem;
+}
+
+.oneshot-tabs .nav-link {
+  color: var(--text-muted);
+  border: 1px solid transparent;
+  border-radius: 10px;
+  font-size: 0.88rem;
+  padding: 0.42rem 0.9rem;
+}
+
+.oneshot-tabs .nav-link.active {
+  background: rgba(251, 191, 36, 0.16);
+  border-color: var(--border-gold);
+  color: var(--sun-gold);
+  font-weight: 600;
+}
+
+.ia-result-box {
+  background: rgba(11, 9, 20, 0.85);
+  border: 1px solid var(--border-cyan);
+  border-radius: 12px;
+  padding: 1rem;
+}
+
+.realtime-feed {
+  max-height: 270px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.realtime-item {
+  background: rgba(11, 9, 20, 0.72);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 0.65rem 0.8rem;
+}
+
+.ia-contact-summary {
+  background: rgba(168, 85, 247, 0.08);
+  border: 1px solid rgba(168, 85, 247, 0.25);
+  border-radius: 10px;
+  padding: 0.65rem 0.75rem;
+}
+
+.ia-tag {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  padding: 0.12rem 0.45rem;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.07);
+  color: #e2e8f0;
+}
+
+.badge-cat-academico { background: rgba(34, 211, 238, 0.2); color: #67e8f9; border: 1px solid rgba(34, 211, 238, 0.4); }
+.badge-cat-profesional { background: rgba(251, 191, 36, 0.2); color: #fde047; border: 1px solid rgba(251, 191, 36, 0.4); }
+.badge-cat-personal { background: rgba(168, 85, 247, 0.2); color: #d8b4fe; border: 1px solid rgba(168, 85, 247, 0.4); }
+.badge-cat-soporte { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.4); }
+.badge-cat-default { background: rgba(148, 163, 184, 0.2); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.35); }
+
+.card-highlighted {
+  border-color: var(--sun-gold) !important;
+  box-shadow: 0 0 28px -4px rgba(251, 191, 36, 0.65) !important;
+}
+
+@media (max-width: 768px) {
+  .sun-hero-container {
+    height: 290px;
+  }
+  .sun-overlay-controls {
+    top: 0.65rem;
+    right: 0.65rem;
+    left: 0.65rem;
+  }
+}

@@ -1,7 +1,6 @@
 /**
- * API Client Module (DRF + SimpleJWT + Offline Cache)
- * Maneja tokens JWT (access/refresh), encabezados Authorization: Bearer,
- * renovación automática ante 401 y operaciones CRUD contra los endpoints de Django.
+ * API Client Module (DRF + SimpleJWT + GroqCloud AI + Supabase Realtime + Offline Cache)
+ * ES04 - The World Machine (OneShot Edition)
  */
 
 class OneShotApiClient {
@@ -12,15 +11,15 @@ class OneShotApiClient {
     this.storageKeyBaseUrl = 'oneshot_api_base_url';
     this.storageKeyCache = 'oneshot_cached_contacts';
 
-    // URL base configurable (coincide dinámicamente con localhost o 127.0.0.1 según la URL del navegador)
+    const prodBackendUrl = 'https://ti3041-es03-agenda.vercel.app';
     const hostName = (typeof window !== 'undefined' && window.location.hostname) ? window.location.hostname : '127.0.0.1';
-    const defaultPort8000 = (hostName === 'localhost' || hostName === '127.0.0.1') ? `http://${hostName}:8000` : 'http://127.0.0.1:8000';
-    this.baseUrl = localStorage.getItem(this.storageKeyBaseUrl) || defaultPort8000;
-    this.isRefreshing = false;
-    this.refreshSubscribers = [];
+    const isLocalHost = hostName === 'localhost' || hostName === '127.0.0.1';
+    const defaultApiUrl = isLocalHost ? `http://${hostName}:8000` : prodBackendUrl;
+
+    this.baseUrl = (localStorage.getItem(this.storageKeyBaseUrl) || defaultApiUrl).replace(/\/+$/, '');
+    this.prodBackendUrl = prodBackendUrl;
   }
 
-  // --- Configuración de Base URL ---
   getBaseUrl() {
     return this.baseUrl;
   }
@@ -30,7 +29,6 @@ class OneShotApiClient {
     localStorage.setItem(this.storageKeyBaseUrl, this.baseUrl);
   }
 
-  // --- Gestión de Tokens en LocalStorage ---
   getAccessToken() {
     return localStorage.getItem(this.storageKeyAccess);
   }
@@ -74,7 +72,6 @@ class OneShotApiClient {
     return JSON.parse(decodeURIComponent(escape(atob(base64))));
   }
 
-  // --- Wrapper HTTP con Bearer Token y Auto-Refresh ---
   async request(endpoint, options = {}, requiresAuth = true) {
     const url = `${this.baseUrl}${endpoint}`;
     const headers = {
@@ -83,30 +80,23 @@ class OneShotApiClient {
     };
 
     if (requiresAuth) {
-      let token = this.getAccessToken();
+      const token = this.getAccessToken();
       if (!token) {
         throw new Error('No se encontró token de autenticación. Inicia sesión.');
       }
       headers['Authorization'] = `Bearer ${token}`;
     }
 
-    const config = {
-      ...options,
-      headers
-    };
-
     let response;
     try {
-      response = await fetch(url, config);
+      response = await fetch(url, { ...options, headers });
     } catch (networkError) {
       throw new Error(`Error de conexión con la API en ${this.baseUrl}: ${networkError.message}`);
     }
 
-    // Si recibimos 401 Unauthorized y la petición requería auth, intentar refrescar token
     if (response.status === 401 && requiresAuth) {
       const refreshed = await this.tryRefreshToken();
       if (refreshed) {
-        // Reintentar con el nuevo token
         headers['Authorization'] = `Bearer ${this.getAccessToken()}`;
         return await fetch(url, { ...options, headers });
       } else {
@@ -119,7 +109,6 @@ class OneShotApiClient {
     return response;
   }
 
-  // --- Renovación de Token JWT ---
   async tryRefreshToken() {
     const refresh = this.getRefreshToken();
     if (!refresh) return false;
@@ -142,11 +131,6 @@ class OneShotApiClient {
     }
   }
 
-  // --- Endpoints de la API ---
-
-  /**
-   * Obtiene tokens JWT (POST /api/token/)
-   */
   async login(username, password) {
     let response;
     try {
@@ -156,44 +140,39 @@ class OneShotApiClient {
         body: JSON.stringify({ username, password })
       });
     } catch (networkError) {
-      throw new Error(`No se pudo conectar a ${this.baseUrl}. Asegúrate de que el servidor Django esté corriendo.`);
+      throw new Error(`No se pudo conectar a ${this.baseUrl}. Verifica que el servidor esté disponible.`);
     }
 
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
-      const errorMsg = data.detail || 'Credenciales inválidas o no autorizadas.';
-      throw new Error(errorMsg);
+      throw new Error(data.detail || 'Credenciales inválidas o no autorizadas.');
     }
 
     this.saveTokens(data.access, data.refresh, username);
     return data;
   }
 
-  /**
-   * Cierra sesión
-   */
   logout() {
     this.clearTokens();
     window.dispatchEvent(new CustomEvent('oneshot-logged-out'));
   }
 
-  /**
-   * Consulta el estado público de la API (GET /api/status/)
-   */
   async getStatus() {
     const res = await this.request('/api/status/', { method: 'GET' }, false);
     if (!res.ok) throw new Error('No fue posible consultar el estado del servidor.');
     return await res.json();
   }
 
-  /**
-   * Lista contactos con búsqueda opcional (GET /api/contactos/)
-   */
-  async getContactos(searchQuery = '') {
-    let endpoint = '/api/contactos/';
-    if (searchQuery.trim()) {
-      endpoint += `?search=${encodeURIComponent(searchQuery.trim())}`;
+  async getContactos(searchQuery = '', categoriaIa = '') {
+    const params = new URLSearchParams();
+    if (searchQuery && searchQuery.trim()) {
+      params.set('search', searchQuery.trim());
     }
+    if (categoriaIa && categoriaIa !== 'ALL') {
+      params.set('categoria_ia', categoriaIa);
+    }
+    const qs = params.toString() ? `?${params.toString()}` : '';
+    const endpoint = `/api/contactos/${qs}`;
 
     try {
       const res = await this.request(endpoint, { method: 'GET' }, true);
@@ -202,17 +181,14 @@ class OneShotApiClient {
         throw new Error(errData.detail || `Error al obtener contactos (HTTP ${res.status})`);
       }
       const data = await res.json();
-      
-      // Guardar en caché local para persistencia offline
       const list = data.results ? data.results : data;
-      localStorage.setItem(this.storageKeyCache, JSON.stringify(list));
-      
+      if (!categoriaIa && !searchQuery) {
+        localStorage.setItem(this.storageKeyCache, JSON.stringify(list));
+      }
       return data;
     } catch (err) {
-      // Si falla la red, intentar devolver caché offline
       const cached = localStorage.getItem(this.storageKeyCache);
-      if (cached) {
-        console.warn('Usando datos de caché offline:', err.message);
+      if (cached && !searchQuery && !categoriaIa) {
         return {
           results: JSON.parse(cached),
           isOfflineFallback: true,
@@ -223,50 +199,34 @@ class OneShotApiClient {
     }
   }
 
-  /**
-   * Obtiene un contacto por ID (GET /api/contactos/{id}/)
-   */
   async getContacto(id) {
     const res = await this.request(`/api/contactos/${id}/`, { method: 'GET' }, true);
     if (!res.ok) throw new Error(`No se encontró el contacto ${id}`);
     return await res.json();
   }
 
-  /**
-   * Crea un nuevo contacto (POST /api/contactos/)
-   */
   async createContacto(contactoData) {
     const res = await this.request('/api/contactos/', {
       method: 'POST',
       body: JSON.stringify(contactoData)
     }, true);
 
-    const data = await res.json();
-    if (!res.ok) {
-      throw this.formatValidationErrors(data);
-    }
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw this.formatValidationErrors(data);
     return data;
   }
 
-  /**
-   * Actualiza completamente un contacto (PUT /api/contactos/{id}/)
-   */
   async updateContacto(id, contactoData) {
     const res = await this.request(`/api/contactos/${id}/`, {
       method: 'PUT',
       body: JSON.stringify(contactoData)
     }, true);
 
-    const data = await res.json();
-    if (!res.ok) {
-      throw this.formatValidationErrors(data);
-    }
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw this.formatValidationErrors(data);
     return data;
   }
 
-  /**
-   * Elimina un contacto (DELETE /api/contactos/{id}/)
-   */
   async deleteContacto(id) {
     const res = await this.request(`/api/contactos/${id}/`, {
       method: 'DELETE'
@@ -277,20 +237,88 @@ class OneShotApiClient {
     throw new Error(data.detail || `Error al eliminar el contacto (HTTP ${res.status})`);
   }
 
-  /**
-   * Obtiene estadísticas de la agenda (GET /api/contactos/stats/)
-   */
   async getStats() {
     const res = await this.request('/api/contactos/stats/', { method: 'GET' }, true);
     if (!res.ok) return null;
     return await res.json();
   }
 
-  /**
-   * Formatea errores de validación devueltos por DRF (HTTP 400)
-   */
+  // --- ES04: Endpoints GroqCloud IA ---
+
+  async analizarContactoIA(id) {
+    const res = await this.request(`/api/contactos/${id}/analizar-ia/`, {
+      method: 'POST'
+    }, true);
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw this.buildApiError(res.status, data);
+    return data;
+  }
+
+  async consultarIA(pregunta) {
+    const res = await this.request('/api/ia/consultar/', {
+      method: 'POST',
+      body: JSON.stringify({ pregunta })
+    }, true);
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw this.buildApiError(res.status, data);
+    return data;
+  }
+
+  async extraerContactoIA(texto) {
+    const res = await this.request('/api/ia/extraer-contacto/', {
+      method: 'POST',
+      body: JSON.stringify({ texto })
+    }, true);
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw this.buildApiError(res.status, data);
+    return data;
+  }
+
+  async getHistorialIA() {
+    const res = await this.request('/api/ia/historial/', { method: 'GET' }, true);
+    if (!res.ok) return [];
+    return await res.json();
+  }
+
+  // --- ES04: Endpoints Tiempo Real (Supabase Realtime) ---
+
+  async getRealtimeConfig() {
+    const res = await this.request('/api/realtime/config/', { method: 'GET' }, true);
+    if (!res.ok) throw new Error(`Error al obtener configuración Realtime (HTTP ${res.status})`);
+    return await res.json();
+  }
+
+  async getRealtimeEventos() {
+    const res = await this.request('/api/realtime/eventos/', { method: 'GET' }, true);
+    if (!res.ok) return [];
+    return await res.json();
+  }
+
+  buildApiError(statusCode, data) {
+    if (statusCode === 429) {
+      const msg = data.detail || 'Límite de uso de IA alcanzado. Espera unos segundos antes de reintentar.';
+      const err = new Error(msg);
+      err.status = 429;
+      err.code = data.code || 'rate_limited';
+      return err;
+    }
+    if (statusCode === 503 || statusCode === 504 || statusCode === 502) {
+      const err = new Error(data.detail || `Servicio de IA temporalmente no disponible (HTTP ${statusCode}).`);
+      err.status = statusCode;
+      err.code = data.code || 'upstream_error';
+      return err;
+    }
+    const err = this.formatValidationErrors(data);
+    err.status = statusCode;
+    return err;
+  }
+
   formatValidationErrors(data) {
+    if (!data) return new Error('Error de validación en los datos enviados.');
     if (typeof data === 'string') return new Error(data);
+    if (data.detail && Object.keys(data).length <= 3) {
+      return new Error(data.detail);
+    }
     const messages = [];
     for (const [key, value] of Object.entries(data)) {
       const fieldErrors = Array.isArray(value) ? value.join(' ') : value;
@@ -300,5 +328,4 @@ class OneShotApiClient {
   }
 }
 
-// Exportar cliente global
 window.apiClient = new OneShotApiClient();

@@ -3,19 +3,19 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>The World Machine // Agenda de Contactos (OneShot Edition - ES03)</title>
-  
+  <title>The World Machine // Agenda Inteligente (OneShot Edition - ES04)</title>
+
   <!-- Google Fonts: Outfit & JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-  
+
   <!-- Bootstrap 5 CSS -->
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-  
+
   <!-- Bootstrap Icons -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-  
+
   <!-- Animate.css -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
 
@@ -26,24 +26,31 @@
 
   <!-- Top Navigation Bar -->
   <nav class="navbar navbar-oneshot">
-    <div class="container-fluid px-lg-4 d-flex align-items-center justify-content-between">
-      <div class="d-flex align-items-center gap-3">
+    <div class="container-fluid px-lg-4 d-flex flex-wrap align-items-center justify-content-between gap-2">
+      <div class="d-flex align-items-center gap-2 gap-md-3">
         <a class="brand-badge" href="#">
           <i class="bi bi-sun-fill fs-4 sun-icon"></i>
           <span>THE WORLD MACHINE</span>
         </a>
-        <span class="mono-tag d-none d-md-inline-block">API RESTful // ES03</span>
+        <span class="mono-tag d-none d-lg-inline-block">ES04 // IA + Realtime + 3D</span>
+        <span id="realtime-status-badge" class="realtime-pill disconnected" title="Estado del canal Supabase Realtime">
+          <span class="status-dot"></span>
+          <span id="realtime-status-text">Realtime: Offline</span>
+        </span>
       </div>
 
-      <div class="d-flex align-items-center gap-2">
+      <div class="d-flex align-items-center flex-wrap gap-2">
+        <span class="mono-tag cyan d-none d-md-inline-flex align-items-center gap-1" id="presence-badge" title="Operadores conectados en tiempo real">
+          <i class="bi bi-broadcast"></i>
+          <span id="presence-count">0 online</span>
+        </span>
+
         <button class="btn btn-sm btn-oneshot-outline d-none d-sm-inline-flex align-items-center gap-1" id="open-config-btn" title="Configurar Host de API">
           <i class="bi bi-hdd-network text-info"></i>
-          <span class="mono-tag" id="current-host-display" style="font-size: 0.65rem;">http://127.0.0.1:8000</span>
+          <span class="mono-tag" id="current-host-display" style="font-size: 0.65rem;">API Host</span>
         </button>
 
-        <div id="user-display" class="d-flex align-items-center">
-          <!-- Dinámico: estado de usuario o no autenticado -->
-        </div>
+        <div id="user-display" class="d-flex align-items-center"></div>
 
         <button class="btn btn-sm btn-oneshot-sun" id="auth-action-btn">
           Acceder con JWT
@@ -66,21 +73,36 @@
       <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert"></button>
     </div>
 
-    <!-- 3D Sun Hero Section (Three.js) -->
-    <div class="sun-hero-container">
+    <!-- 3D Constelación Hero Section (Three.js con datos reales) -->
+    <div class="sun-hero-container mb-4">
+      <div id="three-loader" class="three-loader">
+        <div class="spinner-border text-warning me-2" role="status"></div>
+        <span class="mono-tag">Inicializando Constelación 3D...</span>
+      </div>
       <div id="three-canvas-container"></div>
-      
+      <div id="three-node-tooltip" class="three-tooltip d-none"></div>
+
       <div class="sun-overlay-info">
         <div class="d-flex align-items-center gap-2 mb-1">
-          <span class="badge bg-warning text-dark fw-bold">3D Three.js</span>
-          <span class="text-white-50 small">Modelo interactivo</span>
+          <span class="badge bg-warning text-dark fw-bold">Three.js 3D</span>
+          <span class="badge bg-info text-dark fw-bold" id="three-nodes-count">0 nodos activos</span>
         </div>
-        <h4 class="text-white fw-bold mb-0" style="text-shadow: 0 0 10px rgba(251,191,36,0.6);">El Sol de Niko</h4>
-        <p class="text-muted small mb-0 d-none d-sm-block">Arrastra para rotar en 3D. Haz clic para emitir un destello de luz sobre la red.</p>
+        <h4 class="text-white fw-bold mb-0" style="text-shadow: 0 0 10px rgba(251,191,36,0.6);">Constelación de Contactos & El Sol de Niko</h4>
+        <p class="text-muted small mb-0 d-none d-sm-block">Cada esfera orbital representa un contacto real (color = categoría IA, tamaño/halo = prioridad). Arrastra, haz zoom o clic en un nodo.</p>
       </div>
 
-      <div class="sun-overlay-controls">
-        <button class="btn btn-sm btn-oneshot-outline" onclick="window.SunScene && sunSceneInstance && sunSceneInstance.pulseLight(0xfef08a)" title="Emitir Destello">
+      <div class="sun-overlay-controls flex-wrap justify-content-end">
+        <div class="btn-group btn-group-sm" role="group" aria-label="Filtros 3D por categoría IA">
+          <button type="button" class="btn btn-oneshot-outline active three-filter-btn" data-category="ALL">Todos</button>
+          <button type="button" class="btn btn-oneshot-outline three-filter-btn" data-category="Academico">Académico</button>
+          <button type="button" class="btn btn-oneshot-outline three-filter-btn" data-category="Profesional">Profesional</button>
+          <button type="button" class="btn btn-oneshot-outline three-filter-btn" data-category="Personal">Personal</button>
+          <button type="button" class="btn btn-oneshot-outline three-filter-btn" data-category="Soporte">Soporte</button>
+        </div>
+        <button class="btn btn-sm btn-oneshot-outline" id="three-reset-btn" title="Reiniciar Cámara 3D">
+          <i class="bi bi-arrows-fullscreen text-info"></i>
+        </button>
+        <button class="btn btn-sm btn-oneshot-outline" id="three-pulse-btn" title="Emitir Destello">
           <i class="bi bi-lightning-charge-fill text-warning"></i>
         </button>
       </div>
@@ -91,7 +113,7 @@
       <div class="col-6 col-md-3">
         <div class="stat-box">
           <div>
-            <div class="stat-label">Total en Memoria</div>
+            <div class="stat-label">Total Contactos</div>
             <div class="stat-value text-white" id="stat-total">0</div>
           </div>
           <i class="bi bi-people-fill fs-2 text-warning opacity-75"></i>
@@ -100,28 +122,179 @@
       <div class="col-6 col-md-3">
         <div class="stat-box">
           <div>
-            <div class="stat-label">Gmail</div>
-            <div class="stat-value text-info" id="stat-gmail">0</div>
+            <div class="stat-label">Análisis Groq IA</div>
+            <div class="stat-value text-info" id="stat-ia-total">0</div>
+            <div class="text-muted" style="font-size: 0.7rem;" id="stat-ia-latency">0 ms prom.</div>
           </div>
-          <i class="bi bi-google fs-2 text-info opacity-75"></i>
+          <i class="bi bi-cpu-fill fs-2 text-info opacity-75"></i>
         </div>
       </div>
       <div class="col-6 col-md-3">
         <div class="stat-box">
           <div>
-            <div class="stat-label">Outlook / Hotmail</div>
-            <div class="stat-value text-primary" id="stat-outlook">0</div>
+            <div class="stat-label">Gmail / Outlook</div>
+            <div class="stat-value text-primary" id="stat-gmail-outlook">0</div>
           </div>
-          <i class="bi bi-microsoft fs-2 text-primary opacity-75"></i>
+          <i class="bi bi-envelope-paper-fill fs-2 text-primary opacity-75"></i>
         </div>
       </div>
       <div class="col-6 col-md-3">
         <div class="stat-box">
           <div>
-            <div class="stat-label">INACAP</div>
+            <div class="stat-label">INACAP / Eventos</div>
             <div class="stat-value text-danger" id="stat-inacap">0</div>
+            <div class="text-muted" style="font-size: 0.7rem;" id="stat-realtime-events">0 eventos RT</div>
           </div>
           <i class="bi bi-mortarboard-fill fs-2 text-danger opacity-75"></i>
+        </div>
+      </div>
+    </div>
+
+    <!-- Dashboard Analítico Dinámico (Chart.js) -->
+    <div class="row g-4 mb-4">
+      <div class="col-lg-5">
+        <div class="glass-panel p-3 h-100">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <div>
+              <h6 class="fw-bold text-white mb-0"><i class="bi bi-pie-chart-fill text-warning me-2"></i>Categorías IA (GroqCloud)</h6>
+              <small class="text-muted">Haz clic en una sección para filtrar contactos</small>
+            </div>
+            <button class="btn btn-sm btn-oneshot-outline d-none" id="clear-category-filter-btn">Ver todos</button>
+          </div>
+          <div class="chart-wrapper">
+            <div id="chart-categories-loader" class="chart-state text-muted"><span class="spinner-border spinner-border-sm me-2"></span>Esperando datos...</div>
+            <div id="chart-categories-empty" class="chart-state text-muted d-none">Inicia sesión para visualizar categorías reales.</div>
+            <canvas id="chart-categories"></canvas>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-7">
+        <div class="glass-panel p-3 h-100">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <div>
+              <h6 class="fw-bold text-white mb-0"><i class="bi bi-bar-chart-fill text-info me-2"></i>Proveedores y Prioridades Operativas</h6>
+              <small class="text-muted">Métrica en vivo sincronizada desde /api/contactos/stats/</small>
+            </div>
+            <span class="mono-tag cyan">Chart.js 4.4</span>
+          </div>
+          <div class="chart-wrapper">
+            <div id="chart-providers-loader" class="chart-state text-muted"><span class="spinner-border spinner-border-sm me-2"></span>Esperando métricas...</div>
+            <div id="chart-providers-empty" class="chart-state text-muted d-none">Sin datos cargados todavía.</div>
+            <canvas id="chart-providers"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Centro IA GroqCloud + Telemetría en Tiempo Real -->
+    <div class="row g-4 mb-4">
+      <!-- Módulo IA (GroqCloud) -->
+      <div class="col-lg-7">
+        <div class="glass-panel p-4 h-100 border-gold-subtle">
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+            <div>
+              <h5 class="fw-bold text-white mb-0"><i class="bi bi-stars text-warning me-2"></i>Centro de Inteligencia Artificial (GroqCloud)</h5>
+              <small class="text-muted">Inferencia protegida en backend Django con validación de dominio y persistencia en Supabase</small>
+            </div>
+            <span class="mono-tag purple">openai/gpt-oss-120b</span>
+          </div>
+
+          <ul class="nav nav-pills oneshot-tabs mb-3" id="iaTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+              <button class="nav-link active" id="tab-oracle-btn" data-bs-toggle="pill" data-bs-target="#tab-oracle" type="button">
+                <i class="bi bi-search-heart me-1"></i>Consulta Semántica
+              </button>
+            </li>
+            <li class="nav-item" role="presentation">
+              <button class="nav-link" id="tab-extract-btn" data-bs-toggle="pill" data-bs-target="#tab-extract" type="button">
+                <i class="bi bi-magic me-1"></i>Extraer Contacto
+              </button>
+            </li>
+            <li class="nav-item" role="presentation">
+              <button class="nav-link" id="tab-history-btn" data-bs-toggle="pill" data-bs-target="#tab-history" type="button">
+                <i class="bi bi-clock-history me-1"></i>Historial IA
+              </button>
+            </li>
+          </ul>
+
+          <div class="tab-content">
+            <!-- Tab 1: Consulta Semántica -->
+            <div class="tab-pane fade show active" id="tab-oracle">
+              <form id="ia-query-form" class="mb-3">
+                <div class="input-group">
+                  <input type="text" id="ia-query-input" class="form-control oneshot-input" placeholder="Ej: ¿Quiénes pertenecen a INACAP y qué prioridad tienen?" minlength="4" maxlength="500" required>
+                  <button class="btn btn-oneshot-sun" type="submit" id="ia-query-submit">
+                    <i class="bi bi-cpu me-1"></i>Consultar IA
+                  </button>
+                </div>
+              </form>
+
+              <div class="d-flex flex-wrap gap-2 mb-3">
+                <button type="button" class="btn btn-sm btn-oneshot-outline ia-chip-btn" data-query="¿Quiénes pertenecen a INACAP y cuál es su rol?">Contactos INACAP</button>
+                <button type="button" class="btn btn-sm btn-oneshot-outline ia-chip-btn" data-query="Prioriza los contactos más críticos para soporte técnico">Priorizar Soporte</button>
+                <button type="button" class="btn btn-sm btn-oneshot-outline ia-chip-btn" data-query="Genera un resumen ejecutivo de toda mi agenda actual">Resumen Ejecutivo</button>
+              </div>
+
+              <div id="ia-query-error" class="alert alert-danger d-none py-2 small"></div>
+              <div id="ia-query-loading" class="d-none text-info py-3">
+                <span class="spinner-border spinner-border-sm me-2"></span>Consultando GroqCloud sobre contactos reales...
+              </div>
+              <div id="ia-query-result" class="ia-result-box d-none"></div>
+            </div>
+
+            <!-- Tab 2: Extracción desde Texto -->
+            <div class="tab-pane fade" id="tab-extract">
+              <form id="ia-extract-form" class="mb-3">
+                <label class="form-label small text-muted">Pega una firma de correo, tarjeta o mensaje de texto:</label>
+                <textarea id="ia-extract-input" class="form-control oneshot-input mb-2" rows="3" placeholder="Ej: Hola, soy Elena Rojas, coordinadora TI de INACAP Sede Santiago Centro. Mi correo es elena.rojas@inacap.cl y mi celular +56 9 7788 6655." minlength="10" maxlength="1500" required></textarea>
+                <div class="d-flex justify-content-between align-items-center">
+                  <button type="button" class="btn btn-sm btn-oneshot-outline" id="ia-extract-sample-btn">Cargar ejemplo</button>
+                  <button type="submit" class="btn btn-oneshot-cyan btn-sm" id="ia-extract-submit">
+                    <i class="bi bi-stars me-1"></i>Extraer con Groq IA
+                  </button>
+                </div>
+              </form>
+
+              <div id="ia-extract-error" class="alert alert-danger d-none py-2 small"></div>
+              <div id="ia-extract-loading" class="d-none text-info py-2">
+                <span class="spinner-border spinner-border-sm me-2"></span>Extrayendo entidades estructuradas...
+              </div>
+              <div id="ia-extract-result" class="ia-result-box d-none"></div>
+            </div>
+
+            <!-- Tab 3: Historial IA -->
+            <div class="tab-pane fade" id="tab-history">
+              <div id="ia-history-list" class="realtime-feed">
+                <div class="text-muted small">Inicia sesión para ver el historial de análisis persistidos.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Módulo Tiempo Real (Supabase Realtime) -->
+      <div class="col-lg-5">
+        <div class="glass-panel p-4 h-100">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+              <h5 class="fw-bold text-white mb-0"><i class="bi bi-activity text-info me-2"></i>Telemetría en Tiempo Real</h5>
+              <small class="text-muted">Canal RLS no-PII vía Supabase Realtime + Presence</small>
+            </div>
+            <button class="btn btn-sm btn-oneshot-outline" id="realtime-reconnect-btn" title="Reconectar canal Realtime">
+              <i class="bi bi-arrow-repeat"></i>
+            </button>
+          </div>
+
+          <div class="p-2 px-3 rounded bg-black bg-opacity-25 border border-secondary border-opacity-25 mb-3 d-flex justify-content-between align-items-center small">
+            <span id="realtime-detail-text" class="text-muted">Esperando autenticación JWT...</span>
+            <span class="mono-tag" id="realtime-channel-tag">world-machine-agenda</span>
+          </div>
+
+          <div id="presence-users-bar" class="d-flex flex-wrap gap-1 mb-3"></div>
+
+          <div id="realtime-feed-list" class="realtime-feed">
+            <div class="text-muted small">Los eventos de creación, edición, borrado y análisis IA aparecerán aquí en vivo sin recargar la página.</div>
+          </div>
         </div>
       </div>
     </div>
@@ -130,9 +303,10 @@
     <div class="glass-panel p-3 mb-4 d-flex flex-column flex-md-row gap-3 align-items-center justify-content-between">
       <div class="position-relative flex-grow-1 w-100">
         <i class="bi bi-search position-absolute top-50 start-0 translate-middle-y ms-3 text-muted"></i>
-        <input type="text" id="search-input" class="form-control oneshot-input ps-5" placeholder="Buscar contactos por nombre, correo, teléfono o dirección...">
+        <input type="text" id="search-input" class="form-control oneshot-input ps-5" placeholder="Buscar contactos por nombre, correo, teléfono, dirección o categoría IA...">
       </div>
-      <div class="d-flex gap-2 w-100 w-md-auto justify-content-end">
+      <div class="d-flex gap-2 w-100 w-md-auto justify-content-end align-items-center">
+        <span id="active-filter-chip" class="mono-tag cyan d-none"></span>
         <button class="btn btn-oneshot-cyan d-flex align-items-center gap-2" id="btn-new-contact">
           <i class="bi bi-plus-lg fw-bold"></i>
           <span>Nuevo Contacto</span>
@@ -141,15 +315,11 @@
     </div>
 
     <!-- Contenedor Dinámico de Contactos (Tarjetas / Skeletons) -->
-    <div class="row g-4" id="contacts-container">
-      <!-- Se puebla dinámicamente desde app.js -->
-    </div>
+    <div class="row g-4" id="contacts-container"></div>
 
   </main>
 
-  <!-- ========================================================================= -->
-  <!-- MODAL: Iniciar Sesión con SimpleJWT                                       -->
-  <!-- ========================================================================= -->
+  <!-- MODAL: Iniciar Sesión con SimpleJWT -->
   <div class="modal fade" id="loginModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content oneshot-modal">
@@ -162,9 +332,8 @@
         </div>
         <form id="login-form">
           <div class="modal-body p-4">
-            
             <div class="dialogue-box mb-4">
-              "Para leer o alterar la memoria del mundo necesitas identificarte ante The World Machine."
+              "Para consultar la memoria del mundo, invocar a GroqCloud o sincronizarte en tiempo real debes autenticarte con JWT."
             </div>
 
             <div id="login-form-error" class="alert alert-danger d-none" role="alert"></div>
@@ -181,7 +350,7 @@
 
             <div class="p-3 rounded border border-secondary border-opacity-25 bg-black bg-opacity-25 d-flex align-items-center justify-content-between">
               <div>
-                <span class="small text-muted d-block">¿Quieres probar rápido?</span>
+                <span class="small text-muted d-block">Credenciales de evaluación:</span>
                 <span class="mono-tag" style="font-size: 0.7rem;">niko / TheWorldMachine123!</span>
               </div>
               <button type="button" class="btn btn-sm btn-oneshot-outline" id="quick-demo-btn">
@@ -200,9 +369,7 @@
     </div>
   </div>
 
-  <!-- ========================================================================= -->
-  <!-- MODAL: Crear / Editar Contacto                                            -->
-  <!-- ========================================================================= -->
+  <!-- MODAL: Crear / Editar Contacto -->
   <div class="modal fade" id="contactModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content oneshot-modal">
@@ -251,9 +418,7 @@
     </div>
   </div>
 
-  <!-- ========================================================================= -->
-  <!-- MODAL: Confirmar Eliminación                                              -->
-  <!-- ========================================================================= -->
+  <!-- MODAL: Confirmar Eliminación -->
   <div class="modal fade" id="deleteConfirmModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content oneshot-modal" style="border-color: rgba(244, 63, 94, 0.4); box-shadow: 0 0 35px -5px rgba(244, 63, 94, 0.3);">
@@ -268,7 +433,7 @@
           <i class="bi bi-trash3 fs-1 text-danger mb-3 d-inline-block"></i>
           <p class="text-white mb-2">¿Estás seguro de que deseas eliminar a:</p>
           <h5 class="text-warning fw-bold mb-3" id="delete-target-name">Contacto</h5>
-          <p class="text-muted small mb-0">Esta acción ejecutará una petición HTTP <span class="mono-tag" style="color: #f43f5e;">DELETE</span> protegida con Bearer Token y borrará el registro de forma permanente.</p>
+          <p class="text-muted small mb-0">Esta acción ejecutará una petición HTTP <span class="mono-tag" style="color: #f43f5e;">DELETE</span> protegida con Bearer Token y emitirá un evento Realtime.</p>
         </div>
         <div class="modal-footer justify-content-center">
           <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
@@ -280,9 +445,7 @@
     </div>
   </div>
 
-  <!-- ========================================================================= -->
-  <!-- MODAL: Configuración de Host / Servidor                                    -->
-  <!-- ========================================================================= -->
+  <!-- MODAL: Configuración de Host / Servidor -->
   <div class="modal fade" id="configModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content oneshot-modal">
@@ -297,7 +460,7 @@
             <p class="text-muted small">Define el endpoint base de la API Django REST Framework. Permite alternar fácilmente entre entorno local y el despliegue en Vercel:</p>
             <div class="mb-3">
               <label for="config-api-url" class="form-label text-muted small">URL Base de la API</label>
-              <input type="url" class="form-control oneshot-input mono-tag" id="config-api-url" required placeholder="http://127.0.0.1:8000">
+              <input type="url" class="form-control oneshot-input mono-tag" id="config-api-url" required placeholder="https://ti3041-es03-agenda.vercel.app">
             </div>
             <div class="d-flex gap-2">
               <button type="button" class="btn btn-sm btn-oneshot-outline" onclick="document.getElementById('config-api-url').value = 'http://127.0.0.1:8000'">
@@ -317,9 +480,7 @@
     </div>
   </div>
 
-  <!-- ========================================================================= -->
-  <!-- MODAL: Inspector de Token JWT                                              -->
-  <!-- ========================================================================= -->
+  <!-- MODAL: Inspector de Token JWT -->
   <div class="modal fade" id="tokenInfoModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg">
       <div class="modal-content oneshot-modal">
@@ -344,7 +505,7 @@
           </div>
         </div>
         <div class="modal-footer">
-          <button type="button" class="btn btn-oneshot-sun" onclick="window.apiClient.tryRefreshToken().then(ok => { if(ok) { alert('Token refrescado con éxito!'); location.reload(); } else { alert('Error refrescando token.'); } })">
+          <button type="button" class="btn btn-oneshot-sun" id="force-refresh-token-btn">
             <i class="bi bi-arrow-clockwise me-1"></i>Forzar Refresco Ahora
           </button>
           <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
@@ -356,15 +517,17 @@
   <!-- Toast Notification Container -->
   <div id="toast-container" class="toast-container-oneshot"></div>
 
-  <!-- Three.js Library -->
+  <!-- Libraries (Three.js r128, Chart.js 4.4.7, Supabase JS 2.49.1, Bootstrap 5.3.3) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-
-  <!-- Bootstrap 5 Bundle JS -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
   <!-- Custom Scripts -->
   <script src="js/three-scene.js"></script>
+  <script src="js/charts.js"></script>
   <script src="js/api.js"></script>
+  <script src="js/realtime.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
