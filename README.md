@@ -14,6 +14,7 @@ Cliente web Single Page Application (SPA) responsive para la **Agenda de Contact
 - **Cliente Web SPA (Vercel):** `https://ti3041-es03-cliente.vercel.app/`
 - **API Backend Django (Vercel):** `https://ti3041-es03-agenda.vercel.app/api/`
 - **Repositorio Backend:** `https://github.com/ItsChrisPJ/ti3041-es03-agenda`
+- **Video Explicativo (Google Drive, 6m 23s):** https://drive.google.com/file/d/1iSPbQsIw39-MYl3cPJpcmsUkjrCQ94da/view?usp=sharing
 - **Credenciales de Evaluación:** Usuario `niko` | Contraseña `TheWorldMachine123!` (disponible también con botón **"Autocompletar"** en el modal de login).
 
 ---
